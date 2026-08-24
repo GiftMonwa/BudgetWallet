@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct EnvelopeRow: View {
+    @EnvironmentObject var store: BudgetStore
     let env: Envelope
     let isLogging: Bool
     @Binding var logAmount: String
@@ -33,7 +34,7 @@ struct EnvelopeRow: View {
             .frame(height: 6)
 
             HStack {
-                Text("\(formatRand(env.spent)) of \(formatRand(env.allocated))")
+                Text("\(formatRandOrMasked(env.spent, hidden: store.hideSensitiveInfo)) of \(formatRandOrMasked(env.allocated, hidden: store.hideSensitiveInfo))")
                     .font(Theme.mono(10))
                     .foregroundColor(Theme.muted)
                 Spacer()

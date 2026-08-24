@@ -18,6 +18,9 @@ final class BudgetStore: ObservableObject {
     @Published var debts: [Debt] {
         didSet { save() }
     }
+    @Published var hideSensitiveInfo: Bool {
+        didSet { UserDefaults.standard.set(hideSensitiveInfo, forKey: "hide-sensitive-info") }
+    }
     @Published var toast: String? = nil
 
     private let key = "budget-wallet-state-v1"
@@ -33,6 +36,7 @@ final class BudgetStore: ObservableObject {
             self.envelopes = BudgetStore.defaultEnvelopes
             self.debts = BudgetStore.defaultDebts
         }
+        self.hideSensitiveInfo = UserDefaults.standard.bool(forKey: "hide-sensitive-info")
     }
 
     func save() {
@@ -40,6 +44,10 @@ final class BudgetStore: ObservableObject {
         if let data = try? JSONEncoder().encode(state) {
             UserDefaults.standard.set(data, forKey: key)
         }
+    }
+
+    func toggleHideSensitive() {
+        hideSensitiveInfo.toggle()
     }
 
     func flash(_ message: String) {

@@ -16,6 +16,12 @@ struct HeaderView: View {
                         .font(Theme.serif(30))
                         .foregroundColor(Theme.ink)
                 }
+                Button(action: store.toggleHideSensitive) {
+                    Image(systemName: store.hideSensitiveInfo ? "eye.slash" : "eye")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(Theme.inkSoft)
+                }
+                .padding(.leading, 12)
                 Spacer()
                 VStack(alignment: .trailing, spacing: 4) {
                     HStack(spacing: 3) {

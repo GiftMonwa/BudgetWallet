@@ -13,14 +13,14 @@ struct EnvelopesView: View {
             VStack(alignment: .leading, spacing: 18) {
                 // Summary row
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                    SummaryCard(label: "Income", value: formatRand(store.income))
-                    SummaryCard(label: "Allocated", value: formatRand(store.totalAllocated))
+                    SummaryCard(label: "Income", value: formatRandOrMasked(store.income, hidden: store.hideSensitiveInfo))
+                    SummaryCard(label: "Allocated", value: formatRandOrMasked(store.totalAllocated, hidden: store.hideSensitiveInfo))
                     SummaryCard(
                         label: "Unallocated",
-                        value: formatRand(store.unallocated),
+                        value: formatRandOrMasked(store.unallocated, hidden: store.hideSensitiveInfo),
                         accent: store.unallocated < 0 ? Theme.red : (store.unallocated > 0 ? Theme.green : Theme.ink)
                     )
-                    SummaryCard(label: "Spent so far", value: formatRand(store.totalSpent))
+                    SummaryCard(label: "Spent so far", value: formatRandOrMasked(store.totalSpent, hidden: store.hideSensitiveInfo))
                 }
 
                 // Envelope list

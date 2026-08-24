@@ -47,12 +47,20 @@ struct DebtRow: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text("BALANCE").font(Theme.mono(8)).foregroundColor(Theme.muted)
-                TextField("Balance", value: binding(for: \.balance), format: .number)
-                    .keyboardType(.numberPad)
-                    .font(Theme.mono(13))
-                    .foregroundColor(Theme.ink)
-                    .frame(width: 80)
-                    .focused($focusedField, equals: .balance)
+                ZStack(alignment: .trailing) {
+                    TextField("Balance", value: binding(for: \.balance), format: .number)
+                        .keyboardType(.numberPad)
+                        .font(Theme.mono(13))
+                        .foregroundColor(Theme.ink)
+                        .frame(width: 80)
+                        .focused($focusedField, equals: .balance)
+                    if store.hideSensitiveInfo && focusedField != .balance {
+                        Text("••••")
+                            .font(Theme.mono(13))
+                            .foregroundColor(Theme.ink)
+                            .padding(.trailing, 8)
+                    }
+                }
             }
 
             VStack(alignment: .leading, spacing: 2) {

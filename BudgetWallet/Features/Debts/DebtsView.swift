@@ -7,7 +7,7 @@ struct DebtsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                    SummaryCard(label: "Total debt", value: formatRand(store.totalDebt), accent: Theme.red)
+                    SummaryCard(label: "Total debt", value: formatRandOrMasked(store.totalDebt, hidden: store.hideSensitiveInfo), accent: Theme.red)
                     SummaryCard(label: "Highest rate", value: store.sortedDebts.first.map { "\(Int($0.rate))%" } ?? "—")
                     SummaryCard(label: "Attack next", value: store.sortedDebts.first?.name ?? "—")
                 }

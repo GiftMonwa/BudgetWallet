@@ -12,13 +12,26 @@ is stored locally on-device — nothing leaves your phone.
 BudgetWallet/                       # Repo root — open BudgetWallet.xcodeproj in Xcode
 ├── BudgetWallet.xcodeproj/         # Xcode project file (build settings, targets)
 ├── BudgetWallet/                   # App source (the "BudgetWallet" target)
-│   ├── BudgetWalletApp.swift       # App entry point (@main)
-│   ├── ContentView.swift           # Root screen: header + tab switcher
-│   ├── EnvelopesView.swift         # Envelope budgeting tab
-│   ├── DebtsView.swift             # Debt payoff tab
-│   ├── Models.swift                # Data models + BudgetStore (app state)
-│   ├── Theme.swift                 # Shared fonts and colors (light/dark aware)
-│   ├── Item.swift                  # Unused SwiftData leftover from the Xcode template
+│   ├── App/                        # App entry point & root layout
+│   │   ├── BudgetWalletApp.swift   # @main entry point
+│   │   ├── ContentView.swift       # Root screen: header + tab switcher
+│   │   └── HeaderView.swift        # Header with income field + hide toggle
+│   ├── Features/                   # Feature-grouped views
+│   │   ├── Envelopes/
+│   │   │   ├── EnvelopesView.swift # Envelope budgeting tab
+│   │   │   ├── EnvelopeRow.swift   # Single envelope row
+│   │   │   └── SummaryCard.swift   # Summary stat cards
+│   │   └── Debts/
+│   │       ├── DebtsView.swift     # Debt payoff tab
+│   │       └── DebtRow.swift       # Single debt row
+│   ├── Models/                     # Data structures & state
+│   │   ├── BudgetStore.swift       # @ObservableObject with all state + actions
+│   │   ├── Envelope.swift          # Envelope data model
+│   │   └── Debt.swift              # Debt data model
+│   ├── Utilities/                  # Shared utilities
+│   │   ├── Theme.swift             # Fonts & colors (light/dark aware)
+│   │   ├── Formatters.swift        # formatRand() + formatting helpers
+│   │   └── ToastView.swift         # Toast notification component
 │   └── Assets.xcassets/            # App icon, accent color
 ├── BudgetWalletTests/              # Unit test target (Swift Testing)
 ├── BudgetWalletUITests/            # UI test target (XCTest)
@@ -32,58 +45,66 @@ BudgetWallet/                       # Repo root — open BudgetWallet.xcodeproj 
 Because it's injected at the very top of the view hierarchy, every screen below can
 read and write the same shared state without it being passed down manually.
 
-**`Models.swift`** is the source of truth. It defines:
-- `Envelope` and `Debt` — plain `Codable` structs for the two kinds of data the app
-  tracks.
-- `BudgetStore` — an `ObservableObject` holding `@Published income`, `envelopes`,
-  and `debts`. Any view holding a reference to it (via `@EnvironmentObject` or
-  `@ObservedObject`) automatically redraws when these change. Every mutation
-  (`didSet`) triggers `save()`, which encodes the whole state to JSON and writes it
-  to `UserDefaults` — this is the entire persistence layer. It also exposes
-  computed values views rely on (`totalAllocated`, `unallocated`, `sortedDebts`,
-  `totalDebt`, …) and the actions views call (`logSpend`, `addEnvelope`, `addDebt`,
-  `startNewMonth`, …), so the views themselves stay free of business logic.
+**`Models/`** folder contains the source of truth:
+- `Envelope.swift` and `Debt.swift` — plain `Codable` structs for the app's data.
+- `BudgetStore.swift` — an `@ObservableObject` holding `@Published income`, 
+  `envelopes`, `debts`, `hideSensitiveInfo`, and `toast`. Every mutation (`didSet`) 
+  triggers `save()`, which encodes the whole state to JSON and persists it to 
+  `UserDefaults`. The store also exposes computed values (`totalAllocated`, 
+  `unallocated`, `sortedDebts`, `totalDebt`, …) and actions (`logSpend`, 
+  `addEnvelope`, `addDebt`, `startNewMonth`, `toggleHideSensitive`, …), so views 
+  stay free of business logic.
 
-**`ContentView.swift`** is the root layout. Its `HeaderView` shows the title and an
-editable "monthly income" field bound straight to `store.income`. Below that, a
-segmented `Picker` swaps between `EnvelopesView` and `DebtsView` depending on which
-tab is selected. It also renders the toast banner whenever `store.toast` is set
-(e.g. after logging a spend or going over budget).
+**`App/ContentView.swift`** is the root layout. It holds a tab picker that swaps 
+between `EnvelopesView` and `DebtsView`, and renders the toast banner whenever 
+`store.toast` is set.
 
-**`EnvelopesView.swift`** reads `store.envelopes` to build the summary cards
-(Income / Allocated / Unallocated / Spent) and the list of `EnvelopeRow`s. Adding an
-envelope, logging spend, deleting one, or starting a new month all call straight
-into the corresponding `BudgetStore` method — the view never mutates data itself.
+**`App/HeaderView.swift`** shows the title, an editable "monthly income" field 
+bound to `store.income`, and a hide/show toggle that sets `store.hideSensitiveInfo`. 
+Income displays as "••••" when hidden.
 
-**`DebtsView.swift`** mirrors the same pattern for debts: it reads
-`store.sortedDebts` (debts ordered highest interest rate first) to build the
-summary cards and `DebtRow` list, and each row's balance/rate/name fields write
-back into `store.debts` through a `Binding` built from the row's own helper
-functions.
+**`Features/Envelopes/`** contains the envelope budgeting tab:
+- `EnvelopesView.swift` — reads `store.envelopes` and builds summary cards and the 
+  envelope list.
+- `EnvelopeRow.swift` — a single envelope with progress bar, spend logging, and 
+  delete button. Shows allocated amounts as "••••" when sensitive info is hidden.
+- `SummaryCard.swift` — displays stat cards (Income / Allocated / Unallocated / Spent).
 
-**`Theme.swift`** has no dependency on the store — it's a static namespace of
-fonts and colors that every other view file imports implicitly (all files share one
-module) and calls as `Theme.ink`, `Theme.mono(...)`, etc. Colors are defined as
-adaptive `Color` values that switch automatically between light and dark variants
-based on the system appearance setting.
+**`Features/Debts/`** contains the debt payoff tab:
+- `DebtsView.swift` — reads `store.sortedDebts` (highest interest first) and builds 
+  summary cards and the debt list.
+- `DebtRow.swift` — a single debt with editable name/balance/rate fields. Shows 
+  balances as "••••" when sensitive info is hidden.
 
-**`Item.swift`** is left over from Xcode's default project template (it uses
-SwiftData's `@Model`) but nothing in the app currently references it — there's no
-`ModelContainer` wired up in `BudgetWalletApp.swift`. It's safe to delete unless
-you plan to adopt SwiftData later.
+**`Utilities/`** contains shared utilities:
+- `Theme.swift` — static namespace of fonts and colors (light/dark aware). Called as 
+  `Theme.ink`, `Theme.mono(...)`, etc.
+- `Formatters.swift` — `formatRand()` and other formatting helpers.
+- `ToastView.swift` — reusable toast notification component.
 
-In short, the dependency direction is:
+Dependency direction:
 
 ```
 BudgetWalletApp
    └─ creates BudgetStore, injects into ─▶ ContentView
-                                              ├─▶ HeaderView (reads/writes store.income)
+                                              ├─▶ HeaderView (reads/writes store.income, store.hideSensitiveInfo)
                                               ├─▶ EnvelopesView ─▶ EnvelopeRow, SummaryCard
                                               └─▶ DebtsView ─▶ DebtRow, SummaryCard
 
-Models.swift (BudgetStore, Envelope, Debt)  ◀── read/written by every view above
-Theme.swift (fonts & colors)                ◀── used by every view above
+Models/ (BudgetStore, Envelope, Debt)    ◀── read/written by every view above
+Utilities/ (Theme, Formatters, ToastView) ◀── used by every view above
 ```
+
+## Privacy: Hiding Sensitive Information
+
+Tap the **eye icon** in the header to toggle between showing and hiding sensitive 
+amounts. When hidden:
+- Monthly income displays as `••••`
+- Allocated budget amounts in envelopes display as `••••`
+- Debt balances display as `••••`
+
+Interest rates, names, and spending progress remain visible (they're less sensitive). 
+The preference is saved to the device and persists across app launches.
 
 ## Running the app
 

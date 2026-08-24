@@ -8,3 +8,7 @@ func formatRand(_ value: Double) -> String {
     let number = formatter.string(from: NSNumber(value: value)) ?? "\(Int(value))"
     return "R\(number)"
 }
+
+func formatRandOrMasked(_ value: Double, hidden: Bool) -> String {
+    hidden ? "••••" : formatRand(value)
+}
